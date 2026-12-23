@@ -57,3 +57,18 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .markdown > * + * {
+    @apply mt-3;
+  }
+  .markdown :is(h1, h2, h3, h4) {
+    @apply font-semibold;
+  }
+  .markdown ul {
+    @apply list-disc pl-5;
+  }
+  .markdown ol {
+    @apply list-decimal pl-5;
+  }
+}

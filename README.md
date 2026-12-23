@@ -1,240 +1,79 @@
-# Certify AI - Interactive Web UI
+# Certify AI
 
-A modern, interactive web interface for the Certify AI compliance management system, built with Next.js, React, TypeScript, and TailwindCSS.
-
-## Features
-
-This UI implements all features from your original Streamlit app:
-
-### 1. **Audit & Gap Analysis Dashboard**
-- Test status overview
-- Unverified requirements tracking
-- Unimplemented requirements monitoring
-- Failed test verification alerts
-
-### 2. **Natural Language Query (GraphRAG)**
-- Ask questions about compliance data in plain English
-- Powered by your existing LLM integration
-
-### 3. **Generative Compliance Reports**
-- Generate detailed compliance summaries for any requirement
-- AI-powered report generation
-
-### 4. **AI Suggestion Engine**
-- **Simple Gap Finder**: Find requirements missing test verification
-- **Data Mining Engine**: Discover patterns using Apriori algorithm
-- Review and approve AI-generated suggestions
-
-### 5. **Knowledge Graph Visualization**
-- Interactive visualization of your compliance knowledge graph
-- Color-coded nodes for different entity types
-
-### 6. **Project Management**
-- Demo mode with golden set data
-- Custom project upload with GitHub integration
-
-## Tech Stack
-
-- **Framework**: Next.js 14 (App Router)
-- **Language**: TypeScript
-- **Styling**: TailwindCSS
-- **UI Components**: Custom components with shadcn/ui patterns
-- **Icons**: Lucide React
-- **State Management**: React Hooks
-
-## Project Structure
+Certify AI traces regulated software from regulation to requirement to code to test. It builds a
+Neo4j graph from your documents and Git history, and shows where the evidence has gaps.
 
 ```
-certify-ai-ui/
-├── app/
-│   ├── api/              # API routes (connect to Python backend)
-│   │   ├── dashboard-data/
-│   │   ├── query/
-│   │   ├── generate-report/
-│   │   ├── find-simple-gaps/
-│   │   ├── discover-mining-gaps/
-│   │   └── approve-suggestion/
-│   ├── globals.css       # Global styles
-│   ├── layout.tsx        # Root layout
-│   └── page.tsx          # Main application page
-├── components/
-│   └── ui/               # Reusable UI components
-│       ├── button.tsx
-│       ├── card.tsx
-│       ├── input.tsx
-│       └── tabs.tsx
-├── lib/
-│   └── utils.ts          # Utility functions
-├── package.json
-├── tailwind.config.ts
-└── tsconfig.json
+certify/         graph, parsing, mining and AI code (Python)
+api_server.py    JSON API over it (Flask)
+certify-ai-ui/   web interface (Next.js)
+golden_set/      made-up demo project; not text from a real standard
 ```
 
-## Installation
+The same backend with a Streamlit interface is in
+[CertifyAI](https://github.com/BhaveshBhardwaj/CertifyAI).
 
-1. **Install dependencies**:
-   ```bash
-   cd certify-ai-ui
-   npm install
-   ```
+## What it does
 
-2. **Run the development server**:
-   ```bash
-   npm run dev
-   ```
+- **Gaps**: requirements with no test, requirements with no commit, and failing tests
+- **Ask**: turns a plain-English question into a read-only Cypher query and answers from the result
+- **Reports**: writes a compliance summary for one requirement, and finds similarly worded ones
+- **Suggested tests**: proposes a test for each gap, saved only when you approve it. It can also use
+  association rules (Apriori) to pick out requirements that break a pattern most others follow
+- **Graph**: an interactive drawing of the whole project
 
-3. **Open your browser**:
-   Navigate to [http://localhost:3000](http://localhost:3000)
+## Run it
 
-## Connecting to Your Python Backend
-
-The UI includes placeholder API routes in the `app/api/` directory. You need to connect these to your Python backend:
-
-### Option 1: Create a Python API Server (Recommended)
-
-Create a Flask/FastAPI server that exposes your Python functions:
-
-```python
-# backend_api.py
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-from graph_db import get_driver, run_query
-from parsers import run_golden_set_parsers
-from llm import query_graph_rag, generate_report
-from suggestions import find_unverified_req_patterns, generate_suggestions, apply_suggestion_to_graph
-
-app = Flask(__name__)
-CORS(app)
-driver = get_driver()
-
-@app.route('/api/dashboard-data', methods=['GET'])
-def get_dashboard_data():
-    tests = run_query(driver, "MATCH (t:Test) RETURN t.id, t.name, t.status")
-    # ... fetch other data
-    return jsonify({
-        'tests': tests,
-        'unverifiedReqs': unverified_reqs,
-        # ... other data
-    })
-
-@app.route('/api/query', methods=['POST'])
-def query():
-    question = request.json['question']
-    answer = query_graph_rag(question)
-    return jsonify({'answer': answer})
-
-# Add more routes for other functions...
-
-if __name__ == '__main__':
-    app.run(port=5000)
-```
-
-Then update the Next.js API routes to call this server:
-
-```typescript
-// app/api/dashboard-data/route.ts
-const response = await fetch('http://localhost:5000/api/dashboard-data')
-const data = await response.json()
-return NextResponse.json(data)
-```
-
-### Option 2: Direct Neo4j Connection
-
-Install the Neo4j JavaScript driver and connect directly from Next.js:
+You need Python 3.10+, Node 20.9+ and Neo4j 5.
 
 ```bash
-npm install neo4j-driver
+docker run -d -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/choose-a-password neo4j:5
+
+pip install -r requirements.txt
+cp .env.example .env      # set NEO4J_PASSWORD, and GROQ_API_KEY for the AI features
+python api_server.py
 ```
 
-```typescript
-// lib/neo4j.ts
-import neo4j from 'neo4j-driver'
-
-const driver = neo4j.driver(
-  process.env.NEO4J_URI!,
-  neo4j.auth.basic(process.env.NEO4J_USER!, process.env.NEO4J_PASSWORD!)
-)
-
-export default driver
-```
-
-## Environment Variables
-
-Create a `.env.local` file in the root directory:
-
-```env
-# Neo4j Configuration
-NEO4J_URI=bolt://localhost:7687
-NEO4J_USER=neo4j
-NEO4J_PASSWORD=your_password
-
-# Python Backend (if using Option 1)
-PYTHON_BACKEND_URL=http://localhost:5000
-
-# LLM Configuration (if connecting directly)
-GROQ_API_KEY=your_groq_api_key
-```
-
-## Building for Production
+In a second terminal:
 
 ```bash
-npm run build
-npm start
+cd certify-ai-ui
+npm ci
+npm run dev
 ```
 
-## Deployment
+Open http://localhost:3000 and click **Load the demo project**.
 
-### Deploy to Vercel (Recommended)
+The UI forwards `/api/*` to `http://127.0.0.1:5000`. Set `BACKEND_URL` to change that.
 
-1. Push your code to GitHub
-2. Import the project in Vercel
-3. Set environment variables in Vercel dashboard
-4. Deploy
+## Your own project
 
-### Deploy to Netlify
+Upload four documents (PDF, DOCX, TXT or CSV) and give an HTTPS URL on GitHub, GitLab or Bitbucket.
+Files already in the format used in `golden_set/` are read directly. Anything else is sent to Groq
+for extraction, **so don't upload confidential documents unless your Groq agreement allows it**.
 
-1. Build the project: `npm run build`
-2. Deploy the `.next` folder to Netlify
-3. Configure environment variables
+Commits are linked when their message names a requirement:
 
-### Deploy with Docker
-
-```dockerfile
-FROM node:18-alpine
-
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
-RUN npm run build
-
-EXPOSE 3000
-CMD ["npm", "start"]
+```
+Reject doses above the limit [IMPLEMENTS: 005]
 ```
 
-## Key Differences from Streamlit
+Set `SECRET_KEY` (create one with `python get_key.py`) to keep an encrypted copy of the extracted
+text in `processed_set/`.
 
-- **Better Performance**: React's virtual DOM provides faster updates
-- **Modern UI**: Clean, professional design with smooth animations
-- **Responsive**: Works perfectly on mobile, tablet, and desktop
-- **Customizable**: Easy to modify and extend
-- **Production-Ready**: Built for deployment at scale
+## Tests
 
-## Next Steps
+```bash
+pip install -r requirements-dev.txt
+pytest
+cd certify-ai-ui && npm run typecheck && npm run build
+```
 
-1. **Connect Backend**: Implement the API routes to connect to your Python functions
-2. **Add Authentication**: Implement user authentication if needed
-3. **Enhance Visualizations**: Add more interactive charts and graphs
-4. **Add File Upload**: Implement the custom project file upload functionality
-5. **Testing**: Add unit and integration tests
+The graph tests need a throwaway Neo4j, since they replace its data. Set `TEST_NEO4J_URI` and
+`TEST_NEO4J_PASSWORD` to run them. CI always does.
 
-## Support
+## Limits
 
-For issues or questions, refer to:
-- [Next.js Documentation](https://nextjs.org/docs)
-- [TailwindCSS Documentation](https://tailwindcss.com/docs)
-- [React Documentation](https://react.dev)
-
-## License
-
-Same as your original Certify AI project.
+- The graph holds one project at a time
+- There is no login. Don't expose the API or the UI to the internet as they are
+- AI output is a draft for a qualified reviewer. It is not evidence of compliance
