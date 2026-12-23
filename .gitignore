@@ -1,46 +1,24 @@
-# Dependencies
-/node_modules
-/.pnp
-.pnp.js
+# Python
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+processed_set/
 
-# Testing
-/coverage
-
-# Next.js
-/.next/
-.next
-/out/
-certify-ai-ui/node_modules/@next/swc-win32-x64-msvc/
-# Production
-/build
-node_modules
-lib
-components/
+# Node
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+npm-debug.log*
 
 # Misc
 .DS_Store
 *.pem
-
-# Debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Local env files
-.env*.local
-.env
-.venv
-venv
-.venv/*
-
-# Vercel
 .vercel
-
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
-
-golden_set
-
-__pycache__/
-*.pyc
